@@ -6,7 +6,15 @@ Remind Me exists because regular reminder apps assume you'll remember to look at
 them. ADHD doesn't work that way. This app leans on bright colors, low friction
 capture, persistent nudges, task chunking and a built-in focus timer.
 
-## Features
+## Feature map
+
+- [Phase 1 — Core loop](#phase-1--core-loop)
+- [Phase 2 — Polish](#phase-2--polish)
+- [Phase 3 — System integration](#phase-3--system-integration)
+- [Phase 4 — Reach & data](#phase-4--reach--data)
+- [Phase 5 — Quality](#phase-5--quality)
+
+## Phase 1 — Core loop
 
 ### 1. Today View
 The home screen shows only what matters **now** - today's reminders and anything
@@ -69,20 +77,119 @@ The UI ships dark by default because high-contrast dark themes are easier on
 sensory-sensitive users. Every meaningful action triggers a small haptic so
 progress feels physical - important for dopamine-seeking brains.
 
+## Phase 2 — Polish
+
+### 10. Onboarding
+A 5-page walkthrough on first launch (`Views/OnboardingView.swift`). The final
+page asks for notification permission *in context*, which yields a much higher
+grant rate than a cold system prompt. Persisted via `@AppStorage("remindme.onboarded")`.
+
+### 11. Stats + streak card
+A compact "today / this week / streak" card sits at the top of the Today view
+(`Views/Components/StatsCard.swift`). Computed purely from completion timestamps
+by `Managers/StatsManager.swift` — no separate store, so it can never drift.
+The streak counter has a grace period: if today has no completions yet but
+yesterday did, yesterday's streak continues.
+
+### 12. App icon
+`Assets.xcassets/AppIcon.appiconset/Icon-1024.png` — a purple-to-dark gradient
+with a white bell and a green completion badge, generated programmatically
+so it's reproducible.
+
+### 13. Accessibility
+- VoiceOver labels on the reminder completion buttons
+(`ReminderRow.swift`), stats card, focus dial and backup toolbar button.
+- `@Environment(\.accessibilityReduceMotion)` honored in the focus timer
+  dial animation.
+- Dynamic Type respected via `.font(.system(size:))` ratios and `.headline`
+  semantic fonts where appropriate.
+
+## Phase 3 — System integration
+
+### 14. Home & lock screen widgets
+`RemindMeWidget/TodayWidget.swift` — small + medium home screen widget and
+`accessoryRectangular` lock screen widget showing the next due reminder plus
+a "done today" counter. Reads from the same `reminders.json` file the main
+app writes (simple cross-process via the Documents directory; upgrade to an
+App Group for multi-extension sharing).
+
+### 15. Focus Live Activity
+`RemindMeWidget/FocusLiveActivity.swift` + `FocusActivityAttributes.swift`
+— Dynamic Island compact/expanded layouts and a lock-screen banner showing
+the countdown in real time. The app-side `Managers/LiveActivityManager.swift`
+wraps `ActivityKit` (with a fallback stub so it builds on older OSes) and is
+invoked from `FocusTimerView` when play/pause is tapped. Requires
+`NSSupportsLiveActivities = true` in the widget `Info.plist`.
+
+### 16. App Intents (Siri + Shortcuts + Action Button)
+`Intents/RemindMeIntents.swift` exposes two intents in the main app target
+(iOS 16+):
+- **`AddReminderIntent`** — `Remind me to <text> at <date> with priority <priority>`.
+  Drops into the Brain Dump if no date is given, otherwise schedules with a
+  Gentle nudge. Writes directly to `ReminderStore.shared`.
+- **`OpenBrainDumpIntent`** — opens the app on the Brain Dump tab.
+
+`RemindMeShortcuts: AppShortcutsProvider` registers both in the Shortcuts app
+and Spotlight, so users can hit the Action Button on iPhone 15 Pro or bind to
+Control Center without any extra config.
+
+## Phase 4 — Reach & data
+
+### 17. Recurring reminders
+`Models/Recurrence.swift` defines a small `Recurrence` rule (daily / weekly /
+monthly / yearly, with optional weekday filter and end date). The
+`ReminderStore.toggleDone` shortcut rolls a recurring reminder forward to its
+next occurrence instead of marking it done — the streak keeps accruing while
+the item stays on the list. Covered by `RemindMeTests/RecurrenceTests.swift`.
+
+### 18. Location-based triggers
+`Models/LocationTrigger.swift` stores a geofence (lat/lon + radius + direction).
+`NotificationManager.scheduleLocation(...)` wires it into a
+`UNLocationNotificationTrigger`, so a reminder can fire "when I arrive at
+home" or "when I leave the office". Info.plist carries the matching
+`NSLocationWhenInUse` / `NSLocationAlwaysAndWhenInUse` usage strings.
+
+### 19. Export / import backup
+`Views/ImportExportView.swift` uses SwiftUI's `fileExporter` / `fileImporter`
+with a `RemindersDocument: FileDocument` to write/read a pretty-printed JSON
+blob. Imports merge by ID so you can't accidentally duplicate everything on
+restore. Accessible via an `externaldrive.badge.icloud` button on the All
+Reminders tab's toolbar.
+
+## Phase 5 — Quality
+
+### 20. Unit tests
+- `RemindMeTests/RecurrenceTests.swift` — covers daily / weekly-with-weekday /
+  monthly advancement, non-default intervals, and end-date termination.
+- `RemindMeTests/StatsManagerTests.swift` — covers empty input, today counter,
+  3-day streak ending today, and the "grace day" where yesterday's streak
+  still counts before today's first completion.
+
+### 21. Continuous integration
+`.github/workflows/remindme-ios.yml` — runs on `macos-14` with Xcode 15.4,
+builds the `RemindMe` scheme against the iPhone 15 / iOS 17.5 simulator and
+runs the unit test bundle on every push / PR that touches `RemindMe/**`.
+
 ## Project layout
 
 ```
 RemindMe/
-|-- RemindMe.xcodeproj/           # Xcode project
-|-- RemindMe/
-|   |-- RemindMeApp.swift         # @main entry point
+|-- RemindMe.xcodeproj/           # Xcode project (main app target wired up)
+|-- RemindMe/                     # Main app target
+|   |-- RemindMeApp.swift         # @main entry + onboarding bootstrap
 |   |-- ContentView.swift         # Root TabView + floating capture button
 |   |-- Models/
 |   |   |-- Reminder.swift        # Reminder, Priority, NudgeMode, Subtask
-|   |   |-- ReminderStore.swift   # @MainActor ObservableObject, JSON persistence
+|   |   |-- ReminderStore.swift   # @MainActor ObservableObject + shared singleton
+|   |   |-- Recurrence.swift      # Daily/weekly/monthly/yearly rules
+|   |   |-- LocationTrigger.swift # Geofence model
 |   |-- Managers/
-|   |   |-- NotificationManager.swift  # UNUserNotificationCenter + nudge chains
-|   |   |-- HapticManager.swift        # Tiny wrapper around UIFeedbackGenerator
+|   |   |-- NotificationManager.swift   # Nudge chains + location triggers
+|   |   |-- HapticManager.swift         # UIFeedbackGenerator wrapper
+|   |   |-- StatsManager.swift          # Pure-function stats snapshot
+|   |   |-- LiveActivityManager.swift   # ActivityKit wrapper for focus sessions
+|   |-- Intents/
+|   |   |-- RemindMeIntents.swift  # AddReminderIntent, OpenBrainDumpIntent, AppShortcutsProvider
 |   |-- Theme/
 |   |   |-- Theme.swift           # Color palette + CardBackground modifier
 |   |-- Views/
@@ -92,12 +199,56 @@ RemindMe/
 |   |   |-- FocusTimerView.swift
 |   |   |-- AddReminderView.swift
 |   |   |-- ReminderDetailView.swift
+|   |   |-- OnboardingView.swift
+|   |   |-- ImportExportView.swift
 |   |   |-- Components/
 |   |       |-- ReminderRow.swift
-|   |-- Assets.xcassets/
+|   |       |-- StatsCard.swift
+|   |-- Assets.xcassets/          # App icon + accent color
 |   |-- Info.plist
 |   |-- Preview Content/
+|-- RemindMeWidget/               # Widget extension (manual target setup, see below)
+|   |-- RemindMeWidgetBundle.swift
+|   |-- TodayWidget.swift
+|   |-- WidgetStore.swift
+|   |-- FocusActivityAttributes.swift   # SHARED with main app target
+|   |-- FocusLiveActivity.swift
+|   |-- Info.plist
+|-- RemindMeTests/                # Unit tests (manual target setup, see below)
+|   |-- RecurrenceTests.swift
+|   |-- StatsManagerTests.swift
 ```
+
+### Wiring up the widget extension target
+
+The widget extension's source is checked in but the Xcode target is not yet
+scripted into the `.pbxproj` because widget extensions require a distinct
+product type. To enable it:
+
+1. In Xcode: **File → New → Target… → Widget Extension**. Name it
+   `RemindMeWidget`. Uncheck "Include Configuration Intent" and "Include
+   Live Activity" (we provide our own).
+2. Delete the template files Xcode creates and drag in the files under
+   `RemindMeWidget/`.
+3. In **File Inspector** for `FocusActivityAttributes.swift`, tick *both*
+   the `RemindMe` and `RemindMeWidget` target memberships so both processes
+   share the same `ActivityAttributes` definition.
+4. Set `NSSupportsLiveActivities = YES` in the widget's `Info.plist`
+   (already the case in the shipped file).
+
+### Wiring up the test target
+
+1. In Xcode: **File → New → Target… → Unit Testing Bundle**. Name it
+   `RemindMeTests`.
+2. Drag the files from `RemindMeTests/` into the new target group.
+3. In each test file, make sure `@testable import RemindMe` is present (it
+   already is in the shipped tests).
+
+Both targets are skipped from the programmatic `.pbxproj` update in this
+branch specifically because they use different Xcode product types — trying
+to synthesize a widget extension target by hand is a reliable way to get an
+unparseable project file. A one-time manual setup is a much smaller cost
+than a broken `.pbxproj`.
 
 ## Running it
 

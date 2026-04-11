@@ -10,11 +10,12 @@ import UserNotifications
 
 @main
 struct RemindMeApp: App {
-    @StateObject private var store = ReminderStore()
+    @StateObject private var store = ReminderStore.shared
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage("remindme.onboarded") private var onboarded: Bool = false
+    @State private var showOnboarding: Bool = false
 
     init() {
-        NotificationManager.shared.requestAuthorization()
         NotificationManager.shared.registerCategories()
     }
 
@@ -26,6 +27,10 @@ struct RemindMeApp: App {
                 .preferredColorScheme(.dark)
                 .onAppear {
                     NotificationManager.shared.store = store
+                    if !onboarded { showOnboarding = true }
+                }
+                .fullScreenCover(isPresented: $showOnboarding) {
+                    OnboardingView(isPresented: $showOnboarding)
                 }
         }
         .onChange(of: scenePhase) { _, newPhase in

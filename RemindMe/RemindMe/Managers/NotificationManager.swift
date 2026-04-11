@@ -6,6 +6,7 @@
 import Foundation
 import UserNotifications
 import UIKit
+import CoreLocation
 
 /// Handles scheduling local notifications, including "nudge" style
 /// repeated reminders that re-fire until the user marks the task done.
@@ -65,7 +66,7 @@ final class NotificationManager: NSObject {
     // MARK: - Scheduling
 
     func schedule(_ reminder: Reminder) {
-        guard let dueDate = reminder.dueDate, !reminder.isDone, !reminder.isBrainDump else { return }
+        guard !reminder.isDone, !reminder.isBrainDump else { return }
 
         let content = UNMutableNotificationContent()
         content.title = reminder.title
@@ -74,6 +75,13 @@ final class NotificationManager: NSObject {
         content.categoryIdentifier = Self.categoryID
         content.userInfo = ["reminderID": reminder.id.uuidString]
         content.interruptionLevel = reminder.priority == .urgent ? .timeSensitive : .active
+
+        // Location-based triggers fire in addition to (or instead of) the due date.
+        if let loc = reminder.location {
+            scheduleLocation(id: "\(reminder.id.uuidString)-loc", content: content, trigger: loc)
+        }
+
+        guard let dueDate = reminder.dueDate else { return }
 
         // Primary notification at the due time.
         scheduleSingle(
@@ -95,6 +103,23 @@ final class NotificationManager: NSObject {
         }
     }
 
+    private func scheduleLocation(id: String, content: UNNotificationContent, trigger loc: LocationTrigger) {
+        let region = CLCircularRegion(
+            center: loc.coordinate,
+            radius: loc.radius,
+            identifier: id
+        )
+        region.notifyOnEntry = (loc.direction == .onArrival)
+        region.notifyOnExit = (loc.direction == .onDeparture)
+        let trigger = UNLocationNotificationTrigger(region: region, repeats: false)
+        let request = UNNotificationRequest(identifier: id, content: content, trigger: trigger)
+        center.add(request) { error in
+            if let error {
+                print("Failed to schedule location notification: \(error)")
+            }
+        }
+    }
+
     private func scheduleSingle(id: String, content: UNNotificationContent, fireDate: Date) {
         guard fireDate > Date() else { return }
         let components = Calendar.current.dateComponents(
@@ -111,7 +136,7 @@ final class NotificationManager: NSObject {
     }
 
     func cancel(_ reminder: Reminder) {
-        var ids = [reminder.id.uuidString]
+        var ids = [reminder.id.uuidString, "\(reminder.id.uuidString)-loc"]
         for i in 1..<NudgeMode.persistent.maxRepeats {
             ids.append("\(reminder.id.uuidString)-nudge-\(i)")
         }

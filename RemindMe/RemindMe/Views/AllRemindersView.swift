@@ -9,6 +9,7 @@ struct AllRemindersView: View {
     @EnvironmentObject private var store: ReminderStore
     @State private var filter: Filter = .active
     @State private var searchText = ""
+    @State private var showBackup = false
 
     enum Filter: String, CaseIterable, Identifiable {
         case active = "Active"
@@ -60,6 +61,19 @@ struct AllRemindersView: View {
                 ReminderDetailView(reminder: reminder)
             }
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showBackup = true
+                    } label: {
+                        Image(systemName: "externaldrive.badge.icloud")
+                    }
+                    .accessibilityLabel("Backup and restore")
+                }
+            }
+            .sheet(isPresented: $showBackup) {
+                ImportExportView()
+            }
         }
     }
 

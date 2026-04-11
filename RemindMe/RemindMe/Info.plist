@@ -49,5 +49,13 @@
 	</array>
 	<key>NSUserNotificationsUsageDescription</key>
 	<string>Remind Me needs notifications to send you gentle nudges so you don't forget what matters.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Used to remind you about tasks when you arrive at or leave a place.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Used to remind you about tasks when you arrive at or leave a place, even when the app is in the background.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>Used to remind you about tasks when you arrive at or leave a place, even when the app is in the background.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 </dict>
 </plist>

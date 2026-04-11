@@ -20,6 +20,8 @@ struct TodayView: View {
                     VStack(alignment: .leading, spacing: 20) {
                         header
 
+                        StatsCard(snapshot: StatsManager.snapshot(from: store.reminders))
+
                         if store.today.isEmpty {
                             emptyState
                         } else {

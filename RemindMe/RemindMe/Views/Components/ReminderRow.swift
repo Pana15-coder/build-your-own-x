@@ -32,6 +32,8 @@ struct ReminderRow: View {
                 }
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(reminder.isDone ? "Mark not done" : "Mark done")
+            .accessibilityHint(reminder.title)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(reminder.title)

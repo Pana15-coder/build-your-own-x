@@ -10,6 +10,7 @@ import Combine
 /// externalising the urgency of a task. Big dial, no settings wall.
 struct FocusTimerView: View {
     @EnvironmentObject private var store: ReminderStore
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var duration: TimeInterval = 25 * 60
     @State private var remaining: TimeInterval = 25 * 60
     @State private var isRunning: Bool = false
@@ -78,7 +79,7 @@ struct FocusTimerView: View {
                     style: StrokeStyle(lineWidth: 18, lineCap: .round)
                 )
                 .rotationEffect(.degrees(-90))
-                .animation(.linear(duration: 0.3), value: progress)
+                .animation(reduceMotion ? nil : .linear(duration: 0.3), value: progress)
 
             VStack(spacing: 6) {
                 Text(timeString)
@@ -92,6 +93,9 @@ struct FocusTimerView: View {
         }
         .frame(height: 280)
         .padding(.vertical, 10)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Focus timer")
+        .accessibilityValue("\(Int(remaining / 60)) minutes \(Int(remaining) % 60) seconds remaining")
     }
 
     private var presetPicker: some View {
@@ -156,6 +160,13 @@ struct FocusTimerView: View {
             Button {
                 isRunning.toggle()
                 HapticManager.medium()
+                if #available(iOS 16.1, *) {
+                    if isRunning {
+                        LiveActivityManager.start(duration: remaining, taskTitle: currentTask?.title)
+                    } else {
+                        LiveActivityManager.end()
+                    }
+                }
             } label: {
                 Image(systemName: isRunning ? "pause.fill" : "play.fill")
                     .font(.system(size: 28, weight: .bold))
@@ -210,6 +221,9 @@ struct FocusTimerView: View {
             if remaining == 0 {
                 isRunning = false
                 HapticManager.success()
+                if #available(iOS 16.1, *) {
+                    LiveActivityManager.end()
+                }
             }
         }
     }

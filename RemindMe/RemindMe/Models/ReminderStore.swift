@@ -11,6 +11,10 @@ import Combine
 /// easy to reason about for this single-user app.
 @MainActor
 final class ReminderStore: ObservableObject {
+    /// Shared instance so App Intents (which can't easily access SwiftUI's
+    /// environment) and widgets can reach the same source of truth.
+    static let shared = ReminderStore()
+
     @Published var reminders: [Reminder] = []
 
     private let filename = "reminders.json"
@@ -75,6 +79,23 @@ final class ReminderStore: ObservableObject {
 
     func toggleDone(_ reminder: Reminder) {
         guard let idx = reminders.firstIndex(where: { $0.id == reminder.id }) else { return }
+
+        // Recurring reminders: completing advances the due date rather than
+        // marking done, so the streak continues automatically.
+        if !reminder.isDone,
+           let rule = reminders[idx].recurrence,
+           let current = reminders[idx].dueDate,
+           let next = rule.nextOccurrence(after: current)
+        {
+            NotificationManager.shared.cancel(reminders[idx])
+            reminders[idx].dueDate = next
+            reminders[idx].completedAt = Date()  // tracked for stats
+            save()
+            NotificationManager.shared.schedule(reminders[idx])
+            HapticManager.success()
+            return
+        }
+
         reminders[idx].isDone.toggle()
         reminders[idx].completedAt = reminders[idx].isDone ? Date() : nil
         save()

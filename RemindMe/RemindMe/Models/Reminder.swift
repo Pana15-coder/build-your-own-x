@@ -105,6 +105,10 @@ struct Reminder: Identifiable, Codable, Hashable {
     var completedAt: Date?
     /// When true, this lives in the Brain Dump inbox and has no schedule yet.
     var isBrainDump: Bool = false
+    /// Optional recurrence rule; when set, completing rolls the due date forward.
+    var recurrence: Recurrence? = nil
+    /// Optional geofence trigger.
+    var location: LocationTrigger? = nil
 
     var progress: Double {
         guard !subtasks.isEmpty else { return isDone ? 1 : 0 }
