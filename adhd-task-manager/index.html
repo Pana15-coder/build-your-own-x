@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FocusFlow - ADHD Task Manager</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <header>
+    <div class="header-left">
+      <h1>FocusFlow</h1>
+      <span class="tagline">One thing at a time. You got this.</span>
+    </div>
+    <div class="header-right">
+      <div class="streak-badge" id="streak-badge" title="Completion streak">
+        <span class="streak-icon">&#9889;</span>
+        <span id="streak-count">0</span>
+      </div>
+      <button class="mode-toggle" id="mode-toggle" title="Toggle dark mode">
+        <span id="mode-icon">&#9790;</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Energy Check -->
+    <section class="energy-section" id="energy-section">
+      <p class="energy-prompt">How's your energy right now?</p>
+      <div class="energy-buttons">
+        <button class="energy-btn" data-energy="low" id="energy-low">
+          <span class="energy-emoji">&#128524;</span>
+          <span>Low</span>
+          <span class="energy-hint">Quick wins</span>
+        </button>
+        <button class="energy-btn" data-energy="medium" id="energy-medium">
+          <span class="energy-emoji">&#128578;</span>
+          <span>Medium</span>
+          <span class="energy-hint">Steady tasks</span>
+        </button>
+        <button class="energy-btn active" data-energy="high" id="energy-high">
+          <span class="energy-emoji">&#128170;</span>
+          <span>High</span>
+          <span class="energy-hint">Deep work</span>
+        </button>
+        <button class="energy-btn" data-energy="all" id="energy-all">
+          <span class="energy-emoji">&#128203;</span>
+          <span>All</span>
+          <span class="energy-hint">Everything</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- View Tabs -->
+    <nav class="view-tabs">
+      <button class="tab active" data-view="focus" id="tab-focus">Focus Mode</button>
+      <button class="tab" data-view="list" id="tab-list">All Tasks</button>
+      <button class="tab" data-view="dump" id="tab-dump">Brain Dump</button>
+      <button class="tab" data-view="done" id="tab-done">Done Today</button>
+    </nav>
+
+    <!-- Focus Mode View -->
+    <section class="view" id="view-focus">
+      <div class="focus-container" id="focus-container">
+        <div class="focus-empty" id="focus-empty">
+          <p class="focus-empty-icon">&#127881;</p>
+          <p class="focus-empty-title">Nothing to focus on!</p>
+          <p class="focus-empty-sub">Add tasks in Brain Dump or switch to All Tasks.</p>
+        </div>
+        <div class="focus-card" id="focus-card" style="display:none;">
+          <div class="focus-energy-tag" id="focus-energy-tag">Low energy</div>
+          <h2 class="focus-title" id="focus-title"></h2>
+          <div class="focus-subtasks" id="focus-subtasks"></div>
+          <div class="focus-time" id="focus-time"></div>
+          <div class="focus-actions">
+            <button class="btn btn-complete" id="focus-complete">Done!</button>
+            <button class="btn btn-skip" id="focus-skip">Skip for now</button>
+            <button class="btn btn-break" id="focus-break-down">Break it down</button>
+          </div>
+          <div class="focus-timer" id="focus-timer" style="display:none;">
+            <div class="timer-display" id="timer-display">25:00</div>
+            <div class="timer-actions">
+              <button class="btn btn-timer" id="timer-start">Start Timer</button>
+              <button class="btn btn-timer" id="timer-reset" style="display:none;">Reset</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="focus-progress">
+        <div class="progress-bar">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <span class="progress-text" id="progress-text">0 of 0 done today</span>
+      </div>
+    </section>
+
+    <!-- List View -->
+    <section class="view hidden" id="view-list">
+      <div class="add-task-bar">
+        <input type="text" id="list-task-input" placeholder="Add a task..." autocomplete="off">
+        <select id="list-energy-select">
+          <option value="low">Low energy</option>
+          <option value="medium">Medium energy</option>
+          <option value="high">High energy</option>
+        </select>
+        <select id="list-time-select">
+          <option value="5">5 min</option>
+          <option value="15" selected>15 min</option>
+          <option value="30">30 min</option>
+          <option value="60">60 min</option>
+        </select>
+        <button class="btn btn-add" id="list-add-btn">Add</button>
+      </div>
+      <ul class="task-list" id="task-list"></ul>
+      <div class="list-empty" id="list-empty" style="display:none;">
+        <p>No tasks yet. Add one above or use Brain Dump!</p>
+      </div>
+    </section>
+
+    <!-- Brain Dump View -->
+    <section class="view hidden" id="view-dump">
+      <div class="dump-container">
+        <p class="dump-instruction">Just get it all out. One task per line. Hit Enter after each one. Don't think, just type.</p>
+        <div class="dump-input-area">
+          <input type="text" id="dump-input" placeholder="What's on your mind?" autocomplete="off" autofocus>
+        </div>
+        <div class="dump-recent" id="dump-recent">
+          <p class="dump-recent-title">Just captured:</p>
+          <ul id="dump-recent-list"></ul>
+        </div>
+        <p class="dump-count" id="dump-count"></p>
+      </div>
+    </section>
+
+    <!-- Done Today View -->
+    <section class="view hidden" id="view-done">
+      <div class="done-container">
+        <div class="done-header" id="done-header">
+          <span class="done-count-big" id="done-count-big">0</span>
+          <span class="done-label">tasks completed today</span>
+        </div>
+        <div class="done-encouragement" id="done-encouragement"></div>
+        <ul class="done-list" id="done-list"></ul>
+        <div class="done-empty" id="done-empty">
+          <p>Nothing done yet today. That's okay! Start small.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Break Down Modal -->
+  <div class="modal-overlay" id="breakdown-modal" style="display:none;">
+    <div class="modal">
+      <h3>Break it down</h3>
+      <p class="modal-sub">Split "<span id="breakdown-task-name"></span>" into smaller steps:</p>
+      <div class="breakdown-inputs" id="breakdown-inputs">
+        <input type="text" class="breakdown-step" placeholder="Step 1..." autocomplete="off">
+        <input type="text" class="breakdown-step" placeholder="Step 2..." autocomplete="off">
+        <input type="text" class="breakdown-step" placeholder="Step 3..." autocomplete="off">
+      </div>
+      <button class="btn btn-add" id="breakdown-add-step">+ Add another step</button>
+      <div class="modal-actions">
+        <button class="btn btn-complete" id="breakdown-save">Save Steps</button>
+        <button class="btn btn-skip" id="breakdown-cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
