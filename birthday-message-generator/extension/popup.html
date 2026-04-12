@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Birthday Message Generator</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Birthday Message</h1>
+    </header>
+
+    <form id="form">
+      <label>
+        Name
+        <input id="name" type="text" required placeholder="e.g. Alex" />
+      </label>
+
+      <label>
+        Relationship
+        <select id="relationship">
+          <option value="friend">Friend</option>
+          <option value="close friend">Close friend</option>
+          <option value="best friend">Best friend</option>
+          <option value="colleague">Colleague</option>
+          <option value="cousin">Cousin</option>
+          <option value="old classmate">Old classmate</option>
+          <option value="sibling">Sibling</option>
+          <option value="partner">Partner</option>
+        </select>
+      </label>
+
+      <div class="row">
+        <label>
+          Tone
+          <select id="tone">
+            <option value="heartfelt">Heartfelt</option>
+            <option value="funny">Funny</option>
+            <option value="inspirational">Inspirational</option>
+            <option value="casual">Casual</option>
+          </select>
+        </label>
+
+        <label>
+          Length
+          <select id="length">
+            <option value="short">Short</option>
+            <option value="medium" selected>Medium</option>
+            <option value="long">Long</option>
+          </select>
+        </label>
+      </div>
+
+      <label>
+        Shared memories (optional)
+        <input
+          id="memories"
+          type="text"
+          placeholder="e.g. our road trip to Big Sur"
+        />
+      </label>
+
+      <label>
+        Personality traits (optional, comma-separated)
+        <input id="traits" type="text" placeholder="e.g. kind, hilarious" />
+      </label>
+
+      <label class="checkbox">
+        <input id="emojis" type="checkbox" checked />
+        Include emoji
+      </label>
+
+      <div class="buttons">
+        <button type="submit" id="generate">Generate</button>
+        <button type="button" id="regenerate" disabled>Regenerate</button>
+      </div>
+    </form>
+
+    <section id="output-section" hidden>
+      <textarea id="output" rows="6" readonly></textarea>
+      <div class="buttons">
+        <button type="button" id="copy">Copy</button>
+        <button type="button" id="paste">Paste into Facebook</button>
+      </div>
+      <p id="status" class="status"></p>
+    </section>
+
+    <script src="generator.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

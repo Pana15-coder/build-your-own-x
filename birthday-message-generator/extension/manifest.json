@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Birthday Message Generator",
+  "version": "1.0.0",
+  "description": "Generate personalized, ready-to-paste birthday messages for Facebook friends.",
+  "action": {
+    "default_title": "Birthday Message Generator",
+    "default_popup": "popup.html"
+  },
+  "permissions": ["activeTab", "scripting", "clipboardWrite"],
+  "host_permissions": [
+    "https://www.facebook.com/*",
+    "https://m.facebook.com/*",
+    "https://web.facebook.com/*"
+  ],
+  "icons": {
+    "16": "icon.svg",
+    "48": "icon.svg",
+    "128": "icon.svg"
+  }
+}
